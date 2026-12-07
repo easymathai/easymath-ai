@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { enforcePracticeRateLimit } from "@/lib/practice-rate-limit";
+import { attachGuestCookie } from "@/lib/guest-identity";
 import { SUPPORT_SYSTEM_PROMPT } from "@/lib/support-knowledge";
 
 export const runtime = "nodejs";
@@ -80,7 +81,10 @@ export async function POST(request: Request) {
 
     const reply = (response.output_text || "").trim();
 
-    return NextResponse.json({ reply: reply || FALLBACK });
+    return attachGuestCookie(
+      NextResponse.json({ reply: reply || FALLBACK }),
+      limited.guestCookieToSet
+    );
   } catch (error) {
     console.error("support-chat error:", error);
     return NextResponse.json({ error: FALLBACK }, { status: 500 });
