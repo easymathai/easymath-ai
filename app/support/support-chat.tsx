@@ -84,18 +84,16 @@ export default function SupportChat({ supportEmail = DEFAULT_SUPPORT_EMAIL }: { 
     }
   }
 
-  function emailSupport() {
-    const lastQuestion = [...turns].reverse().find((t) => t.role === "user")?.content || input.trim();
-    const lines = [
+  const lastQuestion = [...turns].reverse().find((t) => t.role === "user")?.content || input.trim();
+  const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent("EasyMath Ai support")}&body=${encodeURIComponent(
+    [
       "Hi EasyMath Ai Support,",
       "",
       lastQuestion ? `My question: ${lastQuestion}` : "My question:",
       "",
       userEmail ? `Account email: ${userEmail}` : "Signed in: no (guest)",
-    ];
-    const href = `mailto:${supportEmail}?subject=${encodeURIComponent("EasyMath Ai support")}&body=${encodeURIComponent(lines.join("\n"))}`;
-    window.location.href = href;
-  }
+    ].join("\n")
+  )}`;
 
   return (
     <section
@@ -115,9 +113,8 @@ export default function SupportChat({ supportEmail = DEFAULT_SUPPORT_EMAIL }: { 
             AI help for EasyMath questions. Not for math problems — use the Solve tab.
           </div>
         </div>
-        <button
-          type="button"
-          onClick={emailSupport}
+        <a
+          href={mailtoHref}
           style={{
             border: "1px solid #7c3aed",
             background: "linear-gradient(135deg,#7C3AED,#2563EB)",
@@ -126,11 +123,12 @@ export default function SupportChat({ supportEmail = DEFAULT_SUPPORT_EMAIL }: { 
             fontSize: 14,
             padding: "10px 16px",
             borderRadius: 999,
-            cursor: "pointer",
+            textDecoration: "none",
+            display: "inline-block",
           }}
         >
           ✉️ Email support
-        </button>
+        </a>
       </div>
 
       <div
@@ -192,7 +190,7 @@ export default function SupportChat({ supportEmail = DEFAULT_SUPPORT_EMAIL }: { 
           event.preventDefault();
           void send(input);
         }}
-        style={{ display: "flex", gap: 8, marginTop: 12 }}
+        style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}
       >
         <input
           value={input}
@@ -201,7 +199,7 @@ export default function SupportChat({ supportEmail = DEFAULT_SUPPORT_EMAIL }: { 
           aria-label="Your support question"
           maxLength={MAX_CHARS}
           style={{
-            flex: 1,
+            flex: "1 1 200px",
             minWidth: 0,
             border: "1px solid #475569",
             background: "#0f172a",
@@ -220,9 +218,10 @@ export default function SupportChat({ supportEmail = DEFAULT_SUPPORT_EMAIL }: { 
             color: "#fff",
             fontWeight: 800,
             fontSize: 15,
-            padding: "0 18px",
+            padding: "12px 18px",
             borderRadius: 12,
             cursor: busy || !input.trim() ? "not-allowed" : "pointer",
+            flex: "0 0 auto",
           }}
         >
           Send
