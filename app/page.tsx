@@ -60,6 +60,7 @@ import LandingFooter from "./landing-footer";
 import HowDemo from "./how-demo";
 import TutorSolution from "./tutor-solution";
 import SolvingLoader from "./solving-loader";
+import { postSolveQuestion } from "@/lib/client-solve";
 import {
   Faq,
   Features,
@@ -1285,21 +1286,28 @@ export default function Home() {
         "Content-Type": "application/json",
       });
 
-      const response = await fetch("/api/solve", {
-        method: "POST",
+      let revealed = false;
+      const { ok: requestOk, status, data } = await postSolveQuestion(
         headers,
-        body: JSON.stringify({
+        {
           question: finalQuestion,
           level: options.level ?? studentLevel,
           mathFormat: "latex",
           source: solveSource,
-        }),
-      });
+        },
+        (partial) => {
+          if (partial.includes("FINAL ANSWER")) {
+            setSolution(partial);
+            if (!revealed) {
+              revealed = true;
+              setLoading(false);
+            }
+          }
+        }
+      );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (response.status === 429) {
+      if (!requestOk) {
+        if (status === 429) {
           setMessage(
             studentFriendlyError(
               data.error,

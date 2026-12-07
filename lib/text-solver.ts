@@ -19,6 +19,17 @@ const STUDENT_LEVELS = ["primary", "middle", "high", "advanced"] as const;
 
 export type StudentLevel = (typeof STUDENT_LEVELS)[number];
 
+/** GPT-5-mini reasoning effort. The API defaults to "medium" if omitted. */
+export type ReasoningEffort = "minimal" | "low" | "medium" | "high";
+
+export function getSolveReasoningEffort(level: StudentLevel): ReasoningEffort {
+  // Advanced keeps the default-quality medium pass. Easier levels go faster.
+  if (level === "advanced") return "medium";
+  return "low";
+}
+
+export const TRANSCRIBE_REASONING_EFFORT: ReasoningEffort = "minimal";
+
 /**
  * Output format for math inside a solution.
  * - "plain": original plain-text output (default; older mobile builds expect it).
@@ -53,6 +64,11 @@ export type SolveTextOptions = {
   mathFormat?: MathFormat;
   /** "photo" when the question was read from a photo and confirmed by the student. */
   source?: "text" | "photo";
+  /**
+   * If true, run a second model pass to check the math before returning.
+   * Off by default: the extra call was blocking the student for many seconds.
+   */
+  verify?: boolean;
 };
 
 export function parseStudentLevel(value: unknown): StudentLevel {
@@ -283,9 +299,10 @@ The PRACTICE QUESTION in a correction must test the same concept with different 
 ${mathFormat === "latex" ? `The draft uses LaTeX math in $...$ and $$...$$. LaTeX formatting is not a math error. Any correction must use the same LaTeX style.\n${LATEX_FORMAT_INSTRUCTIONS}` : ""}
 `,
         input: `Student question:\n${question}\n\nDraft EasyMath solution to check:\n${originalSolution}`,
+        reasoning: { effort: "low" },
       },
       {
-        timeout: 25_000,
+        timeout: 8_000,
       }
     );
 
@@ -319,6 +336,8 @@ export async function solveTextQuestion(
   options: SolveTextOptions = {}
 ): Promise<string> {
   const mathFormat = options.mathFormat ?? "plain";
+  const started = Date.now();
+  const effort = getSolveReasoningEffort(level);
   const response = await openai.responses.create({
     model: "gpt-5-mini",
     instructions: `${teacherInstructions}
@@ -327,14 +346,77 @@ ${options.source === "photo" ? photoSourceInstructions : ""}
 ${getMathFormatInstructions(mathFormat)}
 `,
     input: question,
+    reasoning: { effort },
   });
 
   const originalSolution =
     getOutputText(response) || response.output_text || "";
+  const firstPassMs = Date.now() - started;
 
   if (!originalSolution) {
+    console.info("EasyMath Ai solve timing", { level, effort, firstPassMs, empty: true });
     return "";
   }
 
-  return checkSolution(question, originalSolution, level, mathFormat);
+  if (!options.verify) {
+    console.info("EasyMath Ai solve timing", { level, effort, firstPassMs, verified: false });
+    return originalSolution;
+  }
+
+  const verified = await checkSolution(question, originalSolution, level, mathFormat);
+  console.info("EasyMath Ai solve timing", {
+    level,
+    effort,
+    firstPassMs,
+    verified: true,
+    totalMs: Date.now() - started,
+  });
+  return verified;
+}
+
+function buildSolveInstructions(
+  level: StudentLevel,
+  mathFormat: MathFormat,
+  source?: "text" | "photo"
+): string {
+  return `${teacherInstructions}
+${getLevelStyleInstructions(level)}
+${source === "photo" ? photoSourceInstructions : ""}
+${getMathFormatInstructions(mathFormat)}
+`;
+}
+
+/** Stream the first-pass solution as text deltas (no blocking checker). */
+export async function* streamSolveTextQuestion(
+  question: string,
+  level: StudentLevel,
+  options: SolveTextOptions = {}
+): AsyncGenerator<string, string, void> {
+  const mathFormat = options.mathFormat ?? "plain";
+  const effort = getSolveReasoningEffort(level);
+  const started = Date.now();
+  const stream = await openai.responses.create({
+    model: "gpt-5-mini",
+    instructions: buildSolveInstructions(level, mathFormat, options.source),
+    input: question,
+    reasoning: { effort },
+    stream: true,
+  });
+
+  let text = "";
+  for await (const event of stream) {
+    if (event.type === "response.output_text.delta" && event.delta) {
+      text += event.delta;
+      yield event.delta;
+    }
+  }
+
+  console.info("EasyMath Ai solve timing", {
+    level,
+    effort,
+    firstPassMs: Date.now() - started,
+    streamed: true,
+    chars: text.length,
+  });
+  return text.trim();
 }

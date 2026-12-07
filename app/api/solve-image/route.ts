@@ -15,7 +15,9 @@ import { attachGuestCookie } from "@/lib/guest-identity";
 import { enforcePracticeRateLimit } from "@/lib/practice-rate-limit";
 import {
   getMathFormatInstructions,
+  getSolveReasoningEffort,
   parseMathFormat,
+  TRANSCRIBE_REASONING_EFFORT,
 } from "@/lib/text-solver";
 import {
   IMAGE_TOO_LARGE_MESSAGE,
@@ -369,6 +371,7 @@ async function transcribeImage(imageDataUrl: string): Promise<string> {
   const transcriptionResponse = await openai.responses.create({
     model: "gpt-5-mini",
     instructions: transcribeInstructions,
+    reasoning: { effort: TRANSCRIBE_REASONING_EFFORT },
     input: [
       {
         role: "user",
@@ -380,7 +383,7 @@ async function transcribeImage(imageDataUrl: string): Promise<string> {
           {
             type: "input_image",
             image_url: imageDataUrl,
-            detail: "high",
+            detail: "auto",
           },
         ],
       },
@@ -391,6 +394,7 @@ async function transcribeImage(imageDataUrl: string): Promise<string> {
 }
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
@@ -571,6 +575,7 @@ ${getLevelStyleInstructions(level)}
 ${getMathFormatInstructions(mathFormat)}
 `,
         input: `Solve this exact transcription from the photo. Do not change it.\n\n${transcription}\n\nPut the transcription only as the first step-by-step line, in the form: 1. Read from photo: ${transcription}`,
+        reasoning: { effort: getSolveReasoningEffort(level) },
       });
 
       solution = getOutputText(response);

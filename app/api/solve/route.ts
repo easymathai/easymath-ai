@@ -9,6 +9,7 @@ import {
   parseMathFormat,
   parseStudentLevel,
   solveTextQuestion,
+  streamSolveTextQuestion,
 } from "@/lib/text-solver";
 import {
   extractPracticeQuestion,
@@ -16,6 +17,18 @@ import {
   signPracticeQuestions,
 } from "@/lib/practice-token";
 import { attachGuestCookie } from "@/lib/guest-identity";
+
+export const maxDuration = 60;
+
+function wantsStream(request: Request, body: { stream?: unknown }): boolean {
+  if (body.stream === true) return true;
+  const accept = request.headers.get("accept") || "";
+  return accept.includes("text/event-stream");
+}
+
+function sse(data: unknown, event = "message"): string {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
 
 export async function POST(request: Request) {
   try {
@@ -52,6 +65,85 @@ export async function POST(request: Request) {
     }
 
     const gate: SolverGateSuccess = enforced;
+
+    if (wantsStream(request, body)) {
+      const encoder = new TextEncoder();
+      let closed = false;
+      const stream = new ReadableStream({
+        async start(controller) {
+          const send = (event: string, data: unknown) => {
+            if (closed) return;
+            controller.enqueue(encoder.encode(sse(data, event)));
+          };
+          try {
+            let solution = "";
+            for await (const delta of streamSolveTextQuestion(question, level, {
+              mathFormat,
+              source,
+            })) {
+              solution += delta;
+              send("delta", { delta });
+            }
+            solution = solution.trim();
+            if (!solution) {
+              await releaseSolverReservation(gate);
+              send("error", { error: "Unable to solve the question right now." });
+              controller.close();
+              closed = true;
+              return;
+            }
+            await commitSolverReservation(gate);
+            let practiceQuestion = "";
+            let practiceToken: string | null = null;
+            let practiceGuestSid: string | null = null;
+            try {
+              practiceQuestion = extractPracticeQuestion(solution);
+              const issued = await signPracticeQuestions(
+                request,
+                practiceQuestion ? [practiceQuestion] : []
+              );
+              if (issued.ok) {
+                practiceToken = issued.tokens[0] || null;
+                practiceGuestSid = issued.guestSidToSet;
+              }
+            } catch (error) {
+              console.error("EasyMath Ai practice token error:", error);
+            }
+            send("done", {
+              solution,
+              mathFormat,
+              usage: gate.usage ?? null,
+              practiceQuestion: practiceQuestion || null,
+              practiceToken,
+            });
+            controller.close();
+            closed = true;
+            void practiceGuestSid;
+          } catch (error) {
+            await releaseSolverReservation(gate);
+            console.error("EasyMath Ai API error:", error);
+            send("error", { error: "Unable to solve the question right now." });
+            try {
+              controller.close();
+            } catch {
+              // already closed
+            }
+            closed = true;
+          }
+        },
+      });
+
+      const response = new NextResponse(stream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
+        },
+      });
+      return attachGuestCookie(response, gate.guestCookieToSet);
+    }
+
     let solution = "";
 
     try {
