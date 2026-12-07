@@ -23,22 +23,22 @@ export default function DeleteAccountPage() {
         progress that was only saved in a browser as a guest.
       </p>
 
-      <h2>Delete it yourself while signed in</h2>
+      <h2>Delete your account</h2>
       <p>
-        If you can sign in, this is the fastest path:
+        Choose the option that suits you:
       </p>
       <ul>
-        <li>
-          On the website, open Account and choose Delete account. You will be
-          asked to type DELETE to confirm.
-        </li>
         <li>
           In the EasyMath Ai Android app, open Account and choose Delete
           account, then type DELETE to confirm.
         </li>
+        <li>
+          On the website there is no Delete button inside the Account window.
+          Use the email request below and we will complete the same deletion.
+        </li>
       </ul>
       <p>
-        After you confirm, EasyMath permanently deletes your authentication
+        After you confirm in the app, or after we complete your email request, EasyMath permanently deletes your authentication
         account and the cloud progress tied to it, including your profile,
         practice progress, solver history, activity, mistakes saved for review,
         and signed-in daily usage.

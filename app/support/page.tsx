@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import LegalShell from "../legal-shell";
 import { getSupportEmail } from "@/lib/support";
+import SupportChat from "./support-chat";
 
 export const metadata: Metadata = {
   title: "Support | EasyMath Ai",
@@ -11,7 +12,8 @@ export default function SupportPage() {
   const supportEmail = getSupportEmail();
 
   return (
-    <LegalShell title="Support" updated="21 November 2026">
+    <LegalShell title="Support" updated="7 December 2026">
+      <SupportChat supportEmail={supportEmail} />
       <p>
         EasyMath Ai is an educational math tutor. Use this page if you need
         help with the product.
@@ -34,10 +36,10 @@ export default function SupportPage() {
 
       <h2>Accounts</h2>
       <p>
-        If you already have an EasyMath account, open Account on the website or
-        in the Android app to see your email, sign out, or permanently delete
-        your account and saved cloud progress (you will be asked to type DELETE
-        to confirm). If you cannot sign in, use the{" "}
+        If you already have an EasyMath account, open Account on the website to
+        see your email or sign out. To permanently delete your account and
+        saved cloud progress, use the Android app (Account, then Delete
+        account, then type DELETE to confirm), or follow the steps on the{" "}
         <a href="/delete-account">Delete account</a> page or email{" "}
         <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
       </p>

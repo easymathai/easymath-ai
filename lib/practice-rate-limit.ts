@@ -25,7 +25,9 @@ export type PracticeRateAction =
   // Free photo "read" step (transcribe only, no daily solve used).
   | "scan-read"
   // "Report wrong answer" submissions.
-  | "feedback";
+  | "feedback"
+  // AI support chat on /support.
+  | "support-chat";
 
 type Window = { bucket: string; seconds: number; limit: number };
 
@@ -58,6 +60,10 @@ const USER_LIMITS: Record<PracticeRateAction, Window[]> = {
     { bucket: "feedback:burst", seconds: MINUTE, limit: 6 },
     { bucket: "feedback:day", seconds: DAY, limit: 60 },
   ],
+  "support-chat": [
+    { bucket: "support:burst", seconds: MINUTE, limit: 6 },
+    { bucket: "support:day", seconds: DAY, limit: 60 },
+  ],
 };
 
 // Per guest (signed cookie). Slightly lower than signed-in users.
@@ -85,6 +91,10 @@ const GUEST_LIMITS: Record<PracticeRateAction, Window[]> = {
     { bucket: "feedback:burst", seconds: MINUTE, limit: 4 },
     { bucket: "feedback:day", seconds: DAY, limit: 30 },
   ],
+  "support-chat": [
+    { bucket: "support:burst", seconds: MINUTE, limit: 5 },
+    { bucket: "support:day", seconds: DAY, limit: 30 },
+  ],
 };
 
 // Per hashed IP for guests (cookie clearing / scripts). Generous because a
@@ -110,6 +120,10 @@ const GUEST_IP_LIMITS: Record<PracticeRateAction, Window[]> = {
     { bucket: "ip:feedback:burst", seconds: MINUTE, limit: 15 },
     { bucket: "ip:feedback:day", seconds: DAY, limit: 200 },
   ],
+  "support-chat": [
+    { bucket: "ip:support:burst", seconds: MINUTE, limit: 15 },
+    { bucket: "ip:support:day", seconds: DAY, limit: 150 },
+  ],
 };
 
 export const PRACTICE_RATE_LIMIT_MESSAGE =
@@ -118,6 +132,8 @@ export const SCAN_RATE_LIMIT_MESSAGE =
   "You're scanning really fast! Take a short break and try again in a little while.";
 export const FEEDBACK_RATE_LIMIT_MESSAGE =
   "Thanks! We've received a lot of reports from you already. Please try again later.";
+export const SUPPORT_RATE_LIMIT_MESSAGE =
+  "You've sent a lot of messages. Please wait a little while, or tap “Email support” and we'll help.";
 export const PRACTICE_DAILY_CAP_MESSAGE =
   "You've done a huge amount of practice today. Great work! Practice will be available again tomorrow.";
 
@@ -255,6 +271,8 @@ export async function enforcePracticeRateLimit(
             ? SCAN_RATE_LIMIT_MESSAGE
             : action === "feedback"
               ? FEEDBACK_RATE_LIMIT_MESSAGE
+              : action === "support-chat"
+              ? SUPPORT_RATE_LIMIT_MESSAGE
               : isDaily
                 ? PRACTICE_DAILY_CAP_MESSAGE
                 : PRACTICE_RATE_LIMIT_MESSAGE;
@@ -266,7 +284,9 @@ export async function enforcePracticeRateLimit(
                 ? "SCAN_RATE_LIMITED"
                 : action === "feedback"
                   ? "FEEDBACK_RATE_LIMITED"
-                  : "PRACTICE_RATE_LIMITED",
+                  : action === "support-chat"
+                    ? "SUPPORT_RATE_LIMITED"
+                    : "PRACTICE_RATE_LIMITED",
             retryAfterSeconds: result.retryAfterSeconds,
           },
           {

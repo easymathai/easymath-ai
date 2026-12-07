@@ -506,17 +506,18 @@ const FAQS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Is there a mobile app?",
-    a: "The website works great on any phone, and the EasyMath Ai Android app is on its way to Google Play.",
+    a: "The website works great on any phone, including iPhone. The Android app is in closed testing on Google Play, and an iPhone app is coming.",
   },
   {
     q: "How do I delete my account?",
     a: (
       <>
-        You can delete it from Account in the app, or follow the steps on our{" "}
+        In the Android app, open Account and choose Delete account. On the
+        website, follow the steps on our{" "}
         <Link href="/delete-account" style={{ color: "#2563eb", fontWeight: 700 }}>
           delete account page
-        </Link>
-        .
+        </Link>{" "}
+        or email us from your account address.
       </>
     ),
   },

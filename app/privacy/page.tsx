@@ -98,9 +98,10 @@ export default function PrivacyPage() {
       <h2>Your choices</h2>
       <p>
         You can use EasyMath as a guest, create an account, sign out, or stop
-        using the app. If you are signed in, open Account in the website or the
-        Android app and use Delete account. After you confirm by typing DELETE,
-        EasyMath permanently deletes your authentication account and the cloud
+        using the app. If you use the Android app, open Account and use Delete
+        account. On the website, use the Delete account page or email us. After
+        you confirm by typing DELETE in the app, or after we complete your
+        email request, EasyMath permanently deletes your authentication account and the cloud
         progress tied to it (profile, practice progress, solver history,
         activity, mistakes saved for review, and signed-in daily usage). Guest
         progress in this browser and the guest solver cookie are separate from
