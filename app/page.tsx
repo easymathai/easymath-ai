@@ -3265,7 +3265,7 @@ export default function Home() {
           <nav className="em-side-nav">
             {[
               { href: "#top", icon: "✨", label: "Solve" },
-              { href: "/learn", icon: "📚", label: "Learn" },
+              { href: "/learn", icon: "📚", label: "Syllabus" },
               { href: "#practice", icon: "📝", label: "Practice" },
               { href: "#workspace", icon: "🕘", label: "History" },
               { href: "#progress", icon: "📈", label: "Progress" },

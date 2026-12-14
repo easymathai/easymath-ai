@@ -14,7 +14,7 @@ export default async function CurriculumPage({ params }: { params: Promise<{ cur
   return (
     <div className="lr-container">
       <div className="lr-crumbs">
-        <Link href="/learn">Learn</Link> <span>›</span> <span>{curriculum.shortName}</span>
+        <Link href="/learn">Syllabus</Link> <span>›</span> <span>{curriculum.shortName}</span>
       </div>
       <span className="lr-eyebrow">{curriculum.name}</span>
       <h1 className="lr-title">Choose your grade</h1>

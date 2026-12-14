@@ -55,7 +55,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
   return (
     <div className="lr-container">
       <div className="lr-crumbs">
-        <Link href="/learn">Learn</Link> <span>›</span>
+        <Link href="/learn">Syllabus</Link> <span>›</span>
         <Link href={"/learn/" + curriculum.id}>{curriculum.shortName}</Link> <span>›</span>
         <Link href={"/learn/" + curriculum.id + "/" + grade.grade}>Grade {grade.grade}</Link> <span>›</span>
         <span>Chapter {chapter.number}</span>

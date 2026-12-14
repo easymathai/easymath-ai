@@ -5,9 +5,9 @@ import ContinueCard from "./continue-card";
 export default function LearnHome() {
   return (
     <div className="lr-container">
-      <span className="lr-eyebrow">📚 LEARN BY SYLLABUS</span>
+      <span className="lr-eyebrow">📚 SYLLABUS TUITION</span>
       <h1 className="lr-title">
-        Your whole maths syllabus, <span className="lr-gradient">chapter by chapter</span>
+        Syllabus Tuition – CBSE &amp; Kerala, Grades 6–12
       </h1>
       <p className="lr-lead">
         Pick your board and grade. Every chapter has a short lesson, key formulas, worked examples,

@@ -18,7 +18,7 @@ export default async function GradePage({ params }: { params: Promise<{ curricul
   return (
     <div className="lr-container">
       <div className="lr-crumbs">
-        <Link href="/learn">Learn</Link> <span>›</span>
+        <Link href="/learn">Syllabus</Link> <span>›</span>
         <Link href={"/learn/" + curriculum.id}>{curriculum.shortName}</Link> <span>›</span>
         <span>Grade {grade.grade}</span>
       </div>

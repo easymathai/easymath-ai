@@ -59,9 +59,9 @@ export default function LearnCoverageCard({
       <div className="em-card" style={style}>
         <div style={heading}>Syllabus coverage</div>
         <p style={{ margin: "10px 0 12px", color: theme.muted, fontWeight: 600, lineHeight: 1.5 }}>
-          Pick your board and grade in Learn to track how much of your syllabus you have covered.
+          Pick your board and grade in Syllabus to track how much of your syllabus you have covered.
         </p>
-        <Link href="/learn" style={link}>Open Learn →</Link>
+        <Link href="/learn" style={link}>Open Syllabus →</Link>
       </div>
     );
   }

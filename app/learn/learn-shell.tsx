@@ -8,7 +8,7 @@ import { isSignedIn } from "@/lib/learn-client";
 
 const NAV = [
   { href: "/", icon: "✨", label: "Solve" },
-  { href: "/learn", icon: "📚", label: "Learn", active: true },
+  { href: "/learn", icon: "📚", label: "Syllabus", active: true },
   { href: "/#practice", icon: "📝", label: "Practice" },
   { href: "/#workspace", icon: "🕘", label: "History" },
   { href: "/#progress", icon: "📈", label: "Progress" },
