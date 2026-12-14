@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createSupabaseAnonClient } from "@/lib/supabase/server";
 import { contentCurriculum, getChapter, type LessonContent } from "@/lib/syllabus";
+import bundledLessons from "@/lib/learn-lessons.json";
 import ChapterView from "../../../chapter-view";
 
 export const revalidate = 300;
@@ -19,8 +20,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 async function loadLesson(curriculum: string, grade: number, slug: string): Promise<LessonContent | null> {
+  // Snapshot of the saved lessons, used when Supabase can't be reached. The
+  // Supabase URL and public key are Production-only on Vercel, so previews
+  // fall back to this copy.
+  const bundled =
+    ((bundledLessons as Record<string, unknown>)[curriculum + ":" + grade + ":" + slug] as
+      | LessonContent
+      | undefined) ?? null;
   const supabase = createSupabaseAnonClient();
-  if (!supabase) return null;
+  if (!supabase) return bundled;
   const { data, error } = await supabase
     .from("learn_chapters")
     .select("content")
@@ -30,9 +38,9 @@ async function loadLesson(curriculum: string, grade: number, slug: string): Prom
     .maybeSingle();
   if (error) {
     console.error("learn lesson load error:", error);
-    return null;
+    return bundled;
   }
-  return (data?.content as LessonContent | undefined) ?? null;
+  return (data?.content as LessonContent | undefined) ?? bundled;
 }
 
 export default async function ChapterPage({ params }: { params: Params }) {
