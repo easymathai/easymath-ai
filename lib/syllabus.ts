@@ -329,4 +329,7 @@ export type LessonContent = {
   test: { question: string; options: string[]; answerIndex: number; explanation: string }[];
 };
 
+/** Malayalam version of a lesson (Kerala grades 9 and 10): the same shape plus the chapter title. */
+export type MalayalamLesson = LessonContent & { title: string };
+
 export const LEARN_TRACK_KEY = "easymath-learn-track";
