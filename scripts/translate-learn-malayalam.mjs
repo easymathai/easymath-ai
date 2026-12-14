@@ -54,18 +54,20 @@ const schema = obj({
 });
 
 const TRANSLATE = [
-  "You translate a school mathematics lesson (JSON) from English into Malayalam for students of Kerala State (SCERT) Malayalam-medium schools, Standard IX or X.",
+  "You translate a school mathematics lesson (JSON) from English into Malayalam for students of Kerala State (SCERT) Malayalam-medium schools, Standard VI to X (the Standard is given with the lesson).",
   "Write natural, clear Kerala Malayalam as a good maths teacher would speak it. Do NOT translate word by word.",
   "Use the maths terminology of the SCERT Kerala Malayalam-medium textbooks (for example: arithmetic sequence = സമാന്തരശ്രേണി, common difference = പൊതുവ്യത്യാസം, circle = വൃത്തം, tangent = സ്പർശരേഖ, polynomial = ബഹുപദം, equation = സമവാക്യം, probability = സാധ്യത, trigonometry = ത്രികോണമിതി, coordinates = സൂചകസംഖ്യകൾ, statistics = സ്ഥിതിവിവരക്കണക്ക്, triangle = ത്രികോണം, parallel lines = സമാന്തരവരകൾ, solid = ഘനരൂപം, right triangle = മട്ടത്രികോണം, right angle = മട്ടകോൺ, acute angle = ന്യൂനകോൺ, hypotenuse = കർണം, radius = ആരം, diameter = വ്യാസം, chord = ഞാൺ, arc = ചാപം, perimeter = ചുറ്റളവ്, area = പരപ്പളവ്, volume = ഘനഫലം, mean = ശരാശരി, median = മധ്യമം, frequency = ആവൃത്തി, sequence = ശ്രേണി, ratio = അംശബന്ധം, similar = സദൃശം, algebra = ബീജഗണിതം, geometry = ജ്യാമിതി). Where unsure, use the standard Kerala textbook wording, not Sanskritised or literary words.",
   "Keep EXACTLY unchanged: every number and digit (use ordinary digits 0-9, not Malayalam numerals), every math expression written in LaTeX between $...$ or $$...$$, and the content of formulas[].latex. You may translate words inside \\text{...} but keep everything else in the math the same.",
   "Do not change the meaning, the order, the number of items, or any answer. Keep answerIndex and the order of the options identical to the English. Questions, steps and explanations must still be mathematically correct and say the same thing as the English.",
-  "title: the chapter title in Malayalam as used in the SCERT Malayalam textbook for this chapter, if you know it; otherwise a natural Malayalam title.",
+  "title: if the input gives a Malayalam title from the SCERT Malayalam textbook, use exactly that; otherwise the chapter title in Malayalam as used in the SCERT Malayalam textbook if you know it, or a natural Malayalam title.",
+  "If a Malayalam textbook excerpt is given, use it to choose the same maths terms and phrasing the SCERT Malayalam textbook uses (the excerpt may contain small text-extraction glitches such as repeated letters; use it only for terminology and style, never copy sentences).",
   "For short answers such as Yes/No or a word, translate them naturally (for example അതെ / അല്ല). Keep units like cm as in the English unless the Malayalam textbook normally writes them differently.",
   "Return JSON in exactly the same structure as the input plus the title field.",
 ].join("\n");
 
+const ROMAN = { 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X" };
 const VERIFY = [
-  "You are a careful reviewer who is expert in both Malayalam and school mathematics (Kerala SCERT Std IX/X).",
+  "You are a careful reviewer who is expert in both Malayalam and school mathematics (Kerala SCERT Std VI to X).",
   "You get an English lesson and its Malayalam translation (JSON). Check the Malayalam against the English item by item:",
   "- every number, every LaTeX expression, every formula and every answer must match the English and be mathematically correct;",
   "- answerIndex and option order must match the English, and the marked option must really be the correct one;",
@@ -139,7 +141,7 @@ const structureOk = (en, ml) => !check(en, ml).some((x) => !/^(math differs|numb
 
 const textSchema = obj({ text: str });
 async function repairField(enText, badText) {
-  const r = await callModel("Translate this part of a Kerala SCERT Std IX/X maths lesson from English into natural Kerala Malayalam (SCERT Malayalam-medium maths terms). Keep every number and every $...$ LaTeX expression exactly as in the English, including every symbol and variable name. Return JSON {text}.", "English:\n" + enText + (badText ? "\n\nA previous Malayalam attempt (it lost or changed numbers or math symbols, do not repeat that):\n" + badText : ""), "low", textSchema, "part_ml");
+  const r = await callModel("Translate this part of a Kerala SCERT maths lesson from English into natural Kerala Malayalam (SCERT Malayalam-medium maths terms). Keep every number and every $...$ LaTeX expression exactly as in the English, including every symbol and variable name. Return JSON {text}.", "English:\n" + enText + (badText ? "\n\nA previous Malayalam attempt (it lost or changed numbers or math symbols, do not repeat that):\n" + badText : ""), "low", textSchema, "part_ml");
   return r.text;
 }
 
@@ -197,7 +199,7 @@ async function translateOne(job) {
   let feedback = "";
   let best = null;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const ml = await callModel(TRANSLATE, "Chapter: " + job.title + " (Kerala Std " + (job.grade === 9 ? "IX" : "X") + ")\n\nEnglish lesson JSON:\n" + JSON.stringify(base) + feedback, "low");
+    const ml = await callModel(TRANSLATE, "Chapter: " + job.title + " (Kerala Std " + ROMAN[job.grade] + ")" + (job.titleMl ? "\nMalayalam title in the SCERT textbook: " + job.titleMl : "") + (job.mlRef ? "\n\nMalayalam textbook excerpt (terminology and style only):\n" + job.mlRef : "") + "\n\nEnglish lesson JSON:\n" + JSON.stringify(base) + feedback, "low");
     const fixed = enforce(job.content, ml);
     const problems = check(job.content, fixed);
     if (!best || problems.length < best.problems.length) best = { ml: fixed, problems };
@@ -208,7 +210,7 @@ async function translateOne(job) {
   let verified = false;
   let verifyNote = "";
   if (doVerify) {
-    const v = await callModel(VERIFY, "Chapter: " + job.title + "\n\nEnglish lesson JSON:\n" + JSON.stringify(base) + "\n\nMalayalam translation JSON:\n" + JSON.stringify(final), "medium");
+    const v = await callModel(VERIFY, "Chapter: " + job.title + (job.mlRef ? "\n\nMalayalam textbook excerpt (terminology and style only):\n" + job.mlRef : "") + "\n\nEnglish lesson JSON:\n" + JSON.stringify(base) + "\n\nMalayalam translation JSON:\n" + JSON.stringify(final), "medium");
     const ver = enforce(job.content, v);
     if (structureOk(job.content, ver)) {
       // Field by field: take the reviewed text where it still matches the English math, else the first draft.
@@ -233,6 +235,7 @@ async function translateOne(job) {
     verifyNote += "; repaired " + bad.length;
   }
   final = applyGlossary(final);
+  if (job.titleMl) final = { ...final, title: job.titleMl };
   const remaining = check(job.content, final);
   return { ml: final, verified, verifyNote, problems: remaining };
 }
@@ -241,7 +244,7 @@ async function loadJobs() {
   if (inDir) {
     return fs.readdirSync(inDir).filter((f) => f.endsWith(".json")).map((f) => {
       const d = JSON.parse(fs.readFileSync(path.join(inDir, f), "utf8"));
-      return { file: f, curriculum: d.curriculum, grade: d.grade, slug: d.slug, title: d.title, content: d.content };
+      return { file: f, curriculum: d.curriculum, grade: d.grade, slug: d.slug, title: d.title, titleMl: d.titleMl, mlRef: d.mlRef, content: d.content };
     });
   }
   const { createClient } = await import("@supabase/supabase-js");
@@ -251,7 +254,7 @@ async function loadJobs() {
   return data.map((r) => ({ file: "kerala__" + r.grade + "__" + r.chapter_slug + ".json", curriculum: r.curriculum, grade: r.grade, slug: r.chapter_slug, title: r.title, content: r.content, hasMl: Boolean(r.content_ml) }));
 }
 
-let jobs = (await loadJobs()).filter((j) => j.curriculum === "kerala" && (j.grade === 9 || j.grade === 10));
+let jobs = (await loadJobs()).filter((j) => j.curriculum === "kerala" && (j.grade >= 6 && j.grade <= 10));
 if (onlyGrade) jobs = jobs.filter((j) => j.grade === onlyGrade);
 if (onlyChapter) jobs = jobs.filter((j) => j.slug === onlyChapter);
 if (outDir) { fs.mkdirSync(outDir, { recursive: true }); if (!force) jobs = jobs.filter((j) => !fs.existsSync(path.join(outDir, j.file))); }

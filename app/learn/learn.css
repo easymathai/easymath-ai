@@ -145,7 +145,7 @@ a.lr-chapter:hover { border-color: var(--lr-chip-border); }
   .lr-chapter-num { width: 36px; height: 36px; }
 }
 
-/* Language switch and Malayalam text (Kerala grades 9 and 10) */
+/* Language switch and Malayalam text (Kerala grades 6 to 10) */
 .lr-lang { display: inline-flex; gap: 4px; padding: 4px; margin: 2px 0 10px; border-radius: 999px; border: 1px solid var(--lr-border); background: var(--lr-panel); }
 .lr-lang-btn { min-height: 40px; padding: 6px 18px; border-radius: 999px; border: 0; background: transparent; color: var(--lr-muted); font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
 .lr-lang-btn.is-on { background: #7c3aed; color: #ffffff; }

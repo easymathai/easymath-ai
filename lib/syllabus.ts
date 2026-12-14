@@ -10,6 +10,9 @@
  * - CBSE 8: NCERT Ganita Prakash, Grade 8 Part I (2025) and Part II (Dec 2025)
  * - CBSE 9: NCERT Ganita Manjari, Grade 9 Part I and Part II (first edition 2026)
  * - CBSE 10-12: NCERT Mathematics, rationalised 2023+ edition (reprint 2026-27)
+ * - Kerala 6: SCERT Kerala Mathematics Standard VI (revised edition 2025, Parts 1 and 2)
+ * - Kerala 7: SCERT Kerala Mathematics Standard VII (revised edition 2024, Parts 1 and 2)
+ * - Kerala 8: SCERT Kerala Mathematics Standard VIII (revised edition 2025, Parts 1 and 2)
  * - Kerala 9: SCERT Kerala Mathematics Standard IX (first edition 2024)
  * - Kerala 10: SCERT Kerala Mathematics Standard X (first edition 2025)
  * - Kerala 11-12: Kerala Higher Secondary uses the NCERT Mathematics textbooks
@@ -213,9 +216,63 @@ export const CURRICULA: Curriculum[] = [
     shortName: "Kerala",
     description: "SCERT Kerala Mathematics textbooks, Standard 6 to 12 (Plus One and Plus Two).",
     grades: [
-      { grade: 6, book: "SCERT Kerala Mathematics, Standard VI", chapters: [], pending: true },
-      { grade: 7, book: "SCERT Kerala Mathematics, Standard VII", chapters: [], pending: true },
-      { grade: 8, book: "SCERT Kerala Mathematics, Standard VIII", chapters: [], pending: true },
+      {
+        grade: 6,
+        book: "SCERT Kerala Mathematics, Standard VI (2025 edition)",
+        chapters: chapters([
+          ["Angles", "Part 1"],
+          ["One Fraction Many Forms", "Part 1"],
+          ["Volume", "Part 1"],
+          ["Arithmetic of Parts", "Part 1"],
+          ["Decimal Forms", "Part 1"],
+          ["Multiples and Factors", "Part 1"],
+          ["Money Math", "Part 2"],
+          ["Unchanging Relations", "Part 2"],
+          ["Lines and Angles", "Part 2"],
+          ["Number Relations", "Part 2"],
+          ["Letter Math", "Part 2"],
+          ["Data Pictures", "Part 2"],
+        ]),
+      },
+      {
+        grade: 7,
+        book: "SCERT Kerala Mathematics, Standard VII (2024 edition)",
+        chapters: chapters([
+          ["Parallel Lines", "Part 1"],
+          ["Fractions", "Part 1"],
+          ["Triangles", "Part 1"],
+          ["Reciprocals", "Part 1"],
+          ["Decimal Methods", "Part 1"],
+          ["Ratio", "Part 1"],
+          ["Shorthand Math", "Part 1"],
+          ["Repeated Multiplication", "Part 2"],
+          ["Number Relations", "Part 2"],
+          ["Area of Triangles", "Part 2"],
+          ["Squares and Right Triangles", "Part 2"],
+          ["Algebra", "Part 2"],
+          ["Percents", "Part 2"],
+          ["Data Pictures", "Part 2"],
+        ]),
+      },
+      {
+        grade: 8,
+        book: "SCERT Kerala Mathematics, Standard VIII (2025 edition)",
+        chapters: chapters([
+          ["Squares", "Part 1"],
+          ["Equal Triangles", "Part 1"],
+          ["Square Identities", "Part 1"],
+          ["Polygons", "Part 1"],
+          ["Solutions of Equations", "Part 1"],
+          ["New Numbers", "Part 1"],
+          ["Bisectors", "Part 1"],
+          ["Ratio", "Part 2"],
+          ["Circles", "Part 2"],
+          ["Decimal Forms", "Part 2"],
+          ["Parallelograms", "Part 2"],
+          ["Trapeziums", "Part 2"],
+          ["Statistics", "Part 2"],
+        ]),
+      },
       {
         grade: 9,
         book: "SCERT Kerala Mathematics, Standard IX (2024 edition)",
@@ -329,7 +386,7 @@ export type LessonContent = {
   test: { question: string; options: string[]; answerIndex: number; explanation: string }[];
 };
 
-/** Malayalam version of a lesson (Kerala grades 9 and 10): the same shape plus the chapter title. */
+/** Malayalam version of a lesson (Kerala grades 6 to 10): the same shape plus the chapter title. */
 export type MalayalamLesson = LessonContent & { title: string };
 
 export const LEARN_TRACK_KEY = "easymath-learn-track";

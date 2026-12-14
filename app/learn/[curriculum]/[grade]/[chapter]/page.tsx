@@ -77,7 +77,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
         grade={grade.grade}
         chapter={chapter}
         lesson={lesson}
-        lessonMl={curriculum.id === "kerala" && (grade.grade === 9 || grade.grade === 10) ? lessonMl : null}
+        lessonMl={curriculum.id === "kerala" && (grade.grade >= 6 && grade.grade <= 10) ? lessonMl : null}
         next={next}
       />
     </div>
