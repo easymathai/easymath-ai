@@ -18,6 +18,19 @@ const STUDENT_LEVELS = ["primary", "middle", "high", "advanced"] as const;
 
 type StudentLevel = (typeof STUDENT_LEVELS)[number];
 
+type FeedbackLanguage = "en" | "ml";
+
+/** Language for the feedback and hint. Only "ml" switches to Malayalam; anything else stays English. */
+function parseFeedbackLanguage(value: unknown): FeedbackLanguage {
+  return value === "ml" ? "ml" : "en";
+}
+
+const MALAYALAM_INSTRUCTIONS = `
+LANGUAGE: Write "feedback" and "hint" in natural Kerala Malayalam, as a good maths teacher in a Kerala Malayalam-medium school would speak. Use the maths terms of the SCERT Kerala Malayalam-medium textbooks (for example: fraction = ഭിന്നസംഖ്യം, ratio = അംശബന്ധം, equation = സമവാക്യം, right triangle = മട്ടത്രികോണം, hypotenuse = കർണം). Do not write them in English.
+Keep every number and every LaTeX expression exactly as it is (use ordinary digits 0-9). Do not translate the maths itself.
+The JSON keys and the "correct" value stay exactly as specified.
+`;
+
 function parseStudentLevel(value: unknown): StudentLevel {
   if (typeof value === "string" && STUDENT_LEVELS.includes(value as StudentLevel)) {
     return value as StudentLevel;
@@ -66,7 +79,7 @@ function getOutputText(response: {
   return parts.join("\n").trim();
 }
 
-function parseCheckResult(text: string): {
+function parseCheckResult(text: string, language: FeedbackLanguage = "en"): {
   correct: boolean;
   feedback: string;
   hint: string;
@@ -101,7 +114,13 @@ function parseCheckResult(text: string): {
       correct: parsed.correct,
       feedback:
         feedback ||
-        (parsed.correct ? "Yes — that's right." : "Not quite."),
+        (parsed.correct
+          ? language === "ml"
+            ? "ശരിയാണ്!"
+            : "Yes — that's right."
+          : language === "ml"
+            ? "ശരിയായില്ല."
+            : "Not quite."),
       hint: parsed.correct ? "" : hint,
     };
   } catch {
@@ -126,6 +145,7 @@ export async function POST(request: Request) {
     const practiceQuestion = body.practiceQuestion;
     const studentAnswer = body.studentAnswer;
     const level = parseStudentLevel(body.level);
+    const language = parseFeedbackLanguage(body.lang);
 
     if (!practiceQuestion || typeof practiceQuestion !== "string") {
       return NextResponse.json(
@@ -235,7 +255,7 @@ If the student is incorrect:
 - "feedback" must be a short "not quite" message
 - "hint" must be ONE useful nudge, such as the first step or the method
 - do NOT reveal the final answer
-- do NOT give a full solution
+${language === "ml" ? MALAYALAM_INSTRUCTIONS : ""}- do NOT give a full solution
 `,
         input: `Practice question:\n${practiceQuestion.trim()}\n\nStudent answer:\n${studentAnswer.trim()}`,
       },
@@ -244,7 +264,7 @@ If the student is incorrect:
       }
     );
 
-    const parsed = parseCheckResult(getOutputText(response));
+    const parsed = parseCheckResult(getOutputText(response), language);
 
     if (!parsed) {
       return NextResponse.json(

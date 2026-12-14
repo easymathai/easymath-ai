@@ -215,11 +215,13 @@ export default function ChapterView({
             practiceQuestion: (item.question + "\n(Reference answer: " + item.answer + ")").slice(0, 600),
             studentAnswer: answer.slice(0, 200),
             level: levelForGrade(grade),
+            lang: ml ? "ml" : "en",
           }),
         });
         const data = (await response.json()) as { correct?: boolean; feedback?: string; hint?: string; error?: string };
         if (!response.ok || typeof data.correct !== "boolean") {
-          updatePractice(index, { checking: false, error: data.error || t("checkFailed") });
+          // Server error messages are English; in Malayalam mode show the Malayalam message instead.
+          updatePractice(index, { checking: false, error: ml ? t("checkFailed") : data.error || t("checkFailed") });
           return;
         }
         result = { correct: data.correct, feedback: data.feedback || "", hint: data.hint || shown.hint };
