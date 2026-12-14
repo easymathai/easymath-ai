@@ -73,6 +73,7 @@ import {
 import MathText from "./math-text";
 import { mathToPlainText } from "@/lib/math-format";
 import BrandLogo from "./brand-logo";
+import LearnCoverageCard from "./learn/coverage-card";
 import {
   canUseLocalSolver,
   consumeLocalSolver,
@@ -455,6 +456,32 @@ export default function Home() {
     // deliberate one-time sync from an external store.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasMounted(true);
+
+    // Deep links from Learn: /?ask=<question> prefills the solver and
+    // /?auth=login opens the log-in dialog. Both params are removed after use.
+    const entryParams = new URLSearchParams(window.location.search);
+    const askParam = entryParams.get("ask");
+    const authParam = entryParams.get("auth");
+
+    if (askParam || authParam) {
+      if (askParam) {
+        setQuestion(askParam.slice(0, 1000));
+      }
+
+      if (authParam === "login" || authParam === "signup") {
+        setAuthMode(authParam);
+        setAuthModalOpen(true);
+      }
+
+      entryParams.delete("ask");
+      entryParams.delete("auth");
+      const rest = entryParams.toString();
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + (rest ? "?" + rest : "") + window.location.hash
+      );
+    }
 
     const savedHistory = localStorage.getItem("easymath-history");
 
@@ -3238,22 +3265,37 @@ export default function Home() {
           <nav className="em-side-nav">
             {[
               { href: "#top", icon: "✨", label: "Solve" },
+              { href: "/learn", icon: "📚", label: "Learn" },
               { href: "#practice", icon: "📝", label: "Practice" },
               { href: "#workspace", icon: "🕘", label: "History" },
               { href: "#progress", icon: "📈", label: "Progress" },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="em-side-link"
-                title={item.label}
-                style={{ color: theme.text }}
-                onClick={() => setNavOpen(false)}
-              >
-                <span className="em-side-icon" aria-hidden="true">{item.icon}</span>
-                <span className="em-label">{item.label}</span>
-              </a>
-            ))}
+            ].map((item) =>
+              item.href.startsWith("/") ? (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="em-side-link"
+                  title={item.label}
+                  style={{ color: theme.text }}
+                  onClick={() => setNavOpen(false)}
+                >
+                  <span className="em-side-icon" aria-hidden="true">{item.icon}</span>
+                  <span className="em-label">{item.label}</span>
+                </Link>
+              ) : (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="em-side-link"
+                  title={item.label}
+                  style={{ color: theme.text }}
+                  onClick={() => setNavOpen(false)}
+                >
+                  <span className="em-side-icon" aria-hidden="true">{item.icon}</span>
+                  <span className="em-label">{item.label}</span>
+                </a>
+              )
+            )}
             <div className="em-side-divider" style={{ background: theme.border }} />
             <a href="#plans" className="em-side-link em-side-link-sm" title="Plans" style={{ color: theme.muted }} onClick={() => setNavOpen(false)}>
               <span className="em-side-icon" aria-hidden="true">💎</span>
@@ -5541,6 +5583,12 @@ export default function Home() {
                 ? "Your solves, accuracy, streaks and topics — synced to your account."
                 : "Track solves, accuracy, streaks and topics. Log in to keep progress across devices."
             }
+          />
+          <LearnCoverageCard
+            darkMode={darkMode}
+            theme={theme}
+            signedIn={signedIn}
+            style={{ ...cardStyle, marginBottom: "18px" }}
           />
           <div className="em-progress-grid">
             <div className="em-card" style={cardStyle}>
