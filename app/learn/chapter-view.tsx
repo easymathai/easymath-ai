@@ -252,7 +252,7 @@ export default function ChapterView({
   const status = chapterStatus(progress ?? undefined);
 
   return (
-    <div className={ml ? "lr-chapter lr-ml" : "lr-chapter"} lang={ml ? "ml" : "en"}>
+    <div className={ml ? "lr-chview lr-ml" : "lr-chview"} lang={ml ? "ml" : "en"}>
       <h1 className="lr-title">{ml && lessonMl ? lessonMl.title : chapter.title}</h1>
       {canMalayalam && (
         <div className="lr-lang" role="group" aria-label="Language / ഭാഷ">
