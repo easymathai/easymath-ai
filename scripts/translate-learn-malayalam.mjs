@@ -168,6 +168,22 @@ function check(en, ml) {
   return problems;
 }
 
+// Fixed wording where the model used a Sanskritised or wrong term instead of the Kerala SCERT one.
+const GLOSSARY = [
+  ["ദ്വിഘാത", "രണ്ടാംകൃതി"],
+  ["സമകോണ ത്രികോണ", "മട്ടത്രികോണ"],
+  ["സമകോണത്രികോണ", "മട്ടത്രികോണ"],
+  ["വലതുകോണ ത്രികോണ", "മട്ടത്രികോണ"],
+  ["ലംബകോണം", "മട്ടകോൺ"],
+  ["അദ്ധ്യായ", "അധ്യായ"],
+];
+function applyGlossary(value) {
+  if (typeof value === "string") return GLOSSARY.reduce((text, [from, to]) => text.split(from).join(to), value);
+  if (Array.isArray(value)) return value.map(applyGlossary);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === "latex" ? v : applyGlossary(v)]));
+  return value;
+}
+
 function enforce(en, ml) {
   // Keep the English formulas and answer positions exactly, whatever the model returned.
   const out = JSON.parse(JSON.stringify(ml));
@@ -216,6 +232,7 @@ async function translateOne(job) {
     for (const [key, enVal] of bad) setPath(final, key, await repairField(enVal, getPath(final, key)));
     verifyNote += "; repaired " + bad.length;
   }
+  final = applyGlossary(final);
   const remaining = check(job.content, final);
   return { ml: final, verified, verifyNote, problems: remaining };
 }

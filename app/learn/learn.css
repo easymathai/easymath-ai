@@ -161,3 +161,6 @@ a.lr-chapter:hover { border-color: var(--lr-chip-border); }
   .lr-lang-btn { flex: 1; }
   .lr-ml .lr-title { font-size: 25px; }
 }
+/* Wide display formulas scroll inside their card instead of widening the page on phones */
+.lr-formula { min-width: 0; overflow-x: auto; }
+.lr-formula .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
