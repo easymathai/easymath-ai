@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { enforcePracticeRateLimit } from "@/lib/practice-rate-limit";
 import { attachGuestCookie } from "@/lib/guest-identity";
+import { SUPPORT_MODEL } from "@/lib/ai-models";
 import { SUPPORT_SYSTEM_PROMPT } from "@/lib/support-knowledge";
 
 export const runtime = "nodejs";
@@ -11,7 +12,7 @@ const MAX_MESSAGE_CHARS = 500;
 const MAX_HISTORY = 6;
 const MAX_OUTPUT_TOKENS = 500;
 // Light, cheap model; override with SUPPORT_CHAT_MODEL if needed.
-const MODEL = process.env.SUPPORT_CHAT_MODEL?.trim() || "gpt-5-nano";
+const MODEL = SUPPORT_MODEL;
 
 const FALLBACK =
   "Sorry, I couldn't answer that just now. Please try again, or tap “Email support” and we'll help.";
@@ -73,7 +74,8 @@ export async function POST(request: Request) {
         model: MODEL,
         instructions: SUPPORT_SYSTEM_PROMPT,
         input: turns.map((turn) => ({ role: turn.role, content: turn.content })),
-        reasoning: { effort: "minimal" },
+        // gpt-5.4-nano does not accept "minimal"; "none" is its lowest effort.
+        reasoning: { effort: "none" },
         max_output_tokens: MAX_OUTPUT_TOKENS,
       },
       { timeout: 20_000 }

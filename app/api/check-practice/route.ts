@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { SOLVER_MODEL } from "@/lib/ai-models";
 import { NextResponse } from "next/server";
 import { verifyPracticeToken } from "@/lib/practice-token";
 import {
@@ -201,7 +202,7 @@ export async function POST(request: Request) {
 
     const response = await openai.responses.create(
       {
-        model: "gpt-5-mini",
+        model: SOLVER_MODEL,
         instructions: `
 You check a student's short answer to one EasyMath practice question.
 

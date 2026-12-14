@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { SOLVER_MODEL } from "./ai-models";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -275,7 +276,7 @@ async function checkSolution(
   try {
     const checkerResponse = await openai.responses.create(
       {
-        model: "gpt-5-mini",
+        model: SOLVER_MODEL,
         instructions: `${checkerInstructions}
 ${getLevelStyleInstructions(level)}
 If you must output a corrected solution after ERROR, write that correction at this student level. Do not rewrite a mathematically correct solution.
@@ -320,7 +321,7 @@ export async function solveTextQuestion(
 ): Promise<string> {
   const mathFormat = options.mathFormat ?? "plain";
   const response = await openai.responses.create({
-    model: "gpt-5-mini",
+    model: SOLVER_MODEL,
     instructions: `${teacherInstructions}
 ${getLevelStyleInstructions(level)}
 ${options.source === "photo" ? photoSourceInstructions : ""}

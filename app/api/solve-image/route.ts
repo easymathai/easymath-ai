@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { SOLVER_MODEL } from "@/lib/ai-models";
 import { NextResponse } from "next/server";
 import {
   commitSolverReservation,
@@ -367,7 +368,7 @@ function extractTranscription(text: string): string {
 
 async function transcribeImage(imageDataUrl: string): Promise<string> {
   const transcriptionResponse = await openai.responses.create({
-    model: "gpt-5-mini",
+    model: SOLVER_MODEL,
     instructions: transcribeInstructions,
     input: [
       {
@@ -565,7 +566,7 @@ export async function POST(request: Request) {
       }
 
       const response = await openai.responses.create({
-        model: "gpt-5-mini",
+        model: SOLVER_MODEL,
         instructions: `${teacherInstructions}
 ${getLevelStyleInstructions(level)}
 ${getMathFormatInstructions(mathFormat)}

@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { SOLVER_MODEL } from "@/lib/ai-models";
 import { NextResponse } from "next/server";
 import {
   jsonWithPracticeCookie,
@@ -221,7 +222,7 @@ export async function POST(request: Request) {
 
     const response = await openai.responses.create(
       {
-        model: "gpt-5-mini",
+        model: SOLVER_MODEL,
         instructions: `
 You create EasyMath practice question${count > 1 ? "s" : ""}.
 
