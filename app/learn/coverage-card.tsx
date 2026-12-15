@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { CHAPTER_STATUS_LABELS, getCurriculum, getGrade, type ChapterStatus } from "@/lib/syllabus";
+import { authHeaders } from "@/lib/client-auth";
+import { CHAPTER_STATUS_LABELS, getCurriculum, getGrade, isFreePreviewChapter, type ChapterStatus } from "@/lib/syllabus";
 import {
   computeCoverage,
   fetchLearnProgress,
@@ -33,6 +34,7 @@ export default function LearnCoverageCard({
 }) {
   const [track, setTrack] = useState<LearnTrack | null>(null);
   const [rows, setRows] = useState<LearnProgressRow[] | null>(null);
+  const [opensAll, setOpensAll] = useState(false);
 
   useEffect(() => {
     const saved = readLearnTrack();
@@ -44,6 +46,19 @@ export default function LearnCoverageCard({
     void fetchLearnProgress(saved.curriculum, saved.grade).then((data) => {
       if (!cancelled) setRows(data ?? []);
     });
+    void (async () => {
+      try {
+        const response = await fetch("/api/learn/access", {
+          headers: await authHeaders(),
+          cache: "no-store",
+        });
+        if (!response.ok || cancelled) return;
+        const data = (await response.json()) as { opensAll?: boolean };
+        if (!cancelled) setOpensAll(data.opensAll === true);
+      } catch {
+        // Leave later chapters marked Pro.
+      }
+    })();
     return () => {
       cancelled = true;
     };
@@ -88,22 +103,27 @@ export default function LearnCoverageCard({
           <div style={{ marginTop: 14, display: "grid", gap: 6, maxHeight: 320, overflowY: "auto" }}>
             {grade.chapters.map((chapter) => {
               const status = coverage.statuses[chapter.slug];
+              const locked = !opensAll && !isFreePreviewChapter(grade.chapters, chapter);
               const [color, bg] = STATUS_COLORS[status][darkMode ? "dark" : "light"];
               const row = rows?.find((item) => item.chapter_slug === chapter.slug);
               return (
                 <Link
                   key={chapter.slug}
                   href={"/learn/" + curriculum.id + "/" + grade.grade + "/" + chapter.slug}
-                  style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", padding: "8px 10px", border: "1px solid " + theme.border, borderRadius: 12, color: theme.text, textDecoration: "none", fontSize: "14px", fontWeight: 700 }}
+                  aria-label={locked ? chapter.title + ", part of Pro" : undefined}
+                  style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", padding: "8px 10px", border: "1px solid " + (locked ? (darkMode ? "rgba(124,58,237,0.45)" : "#e4dbff") : theme.border), borderRadius: 12, color: theme.text, textDecoration: "none", fontSize: "14px", fontWeight: 700 }}
                 >
                   <span style={{ minWidth: 0 }}>
                     {chapter.number}. {chapter.title}
+                    {!opensAll && !locked && (
+                      <span style={{ color: theme.muted, fontWeight: 600 }}> · Free to try</span>
+                    )}
                     {row?.best_test_percent != null && (
                       <span style={{ color: theme.muted, fontWeight: 600 }}> · best test {row.best_test_percent}%</span>
                     )}
                   </span>
-                  <span style={{ flexShrink: 0, color, background: bg, border: status === "not_started" ? "1px solid " + theme.border : "none", borderRadius: 999, padding: "3px 9px", fontSize: "12px", fontWeight: 800 }}>
-                    {CHAPTER_STATUS_LABELS[status]}
+                  <span style={{ flexShrink: 0, color: locked ? (darkMode ? "#c4b5fd" : "#6d28d9") : color, background: locked ? (darkMode ? "rgba(124,58,237,0.18)" : "#f5f3ff") : bg, border: locked || status === "not_started" ? "1px solid " + (locked ? (darkMode ? "rgba(124,58,237,0.45)" : "#e4dbff") : theme.border) : "none", borderRadius: 999, padding: "3px 9px", fontSize: "12px", fontWeight: 800 }}>
+                    {locked ? "Pro" : CHAPTER_STATUS_LABELS[status]}
                   </span>
                 </Link>
               );
@@ -112,7 +132,7 @@ export default function LearnCoverageCard({
         </>
       ) : (
         <p style={{ margin: "10px 0 0", color: theme.muted, fontWeight: 600, lineHeight: 1.5 }}>
-          Log in to save chapter tests and practice, and see how much of the {grade.chapters.length}-chapter syllabus you have covered.
+          Log in to save chapter tests and practice. The first chapter of this grade is free to try. Later chapters are part of Pro.
         </p>
       )}
     </div>

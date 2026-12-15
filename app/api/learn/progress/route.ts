@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getRequestUser } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { CHAPTER_PASS_PERCENT, getChapter, getCurriculum } from "@/lib/syllabus";
+import { syllabusTierForUser } from "@/lib/syllabus-access";
+import { CHAPTER_PASS_PERCENT, canOpenChapter, getChapter, getCurriculum } from "@/lib/syllabus";
 
 const PROGRESS_COLUMNS =
   "curriculum, grade, chapter_slug, status, practice_attempted, practice_correct, test_attempts, best_test_percent, last_test_percent, completed_at, updated_at";
@@ -63,15 +64,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ error: "Cloud accounts are not configured yet." }, { status: 503 });
-  }
-
-  const auth = await getRequestUser(request);
-  if (!auth) {
-    return NextResponse.json({ error: "Please sign in." }, { status: 401 });
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -83,6 +75,26 @@ export async function POST(request: Request) {
   const kind = body.kind;
   if (!found || (kind !== "open" && kind !== "practice" && kind !== "test")) {
     return NextResponse.json({ error: "Unknown chapter." }, { status: 400 });
+  }
+
+  const auth = await getRequestUser(request);
+  const tier = await syllabusTierForUser(auth);
+  if (!canOpenChapter(found.grade.chapters, found.chapter, tier)) {
+    return NextResponse.json(
+      { error: "This chapter is part of Pro." },
+      {
+        status: 403,
+        headers: { "Cache-Control": "private, no-store" },
+      }
+    );
+  }
+
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ error: "Cloud accounts are not configured yet." }, { status: 503 });
+  }
+
+  if (!auth) {
+    return NextResponse.json({ error: "Please sign in." }, { status: 401 });
   }
 
   const curriculum = found.curriculum.id;

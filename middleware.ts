@@ -22,7 +22,17 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(login);
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+
+  // Grade and chapter pages depend on the signed-in plan. Do not let a shared
+  // cache store one student's lesson and show it to someone else.
+  if (/^\/learn\/[^/]+\/[^/]+/.test(pathname)) {
+    response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
+    response.headers.set("CDN-Cache-Control", "private, no-store");
+    response.headers.set("Vercel-CDN-Cache-Control", "private, no-store");
+  }
+
+  return response;
 }
 
 export const config = {

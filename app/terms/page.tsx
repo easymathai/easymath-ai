@@ -50,10 +50,12 @@ export default function TermsPage() {
 
       <h2>Free plan</h2>
       <p>
-        The current public plan is Free: 5 solver questions per day, of which
-        at most 1 may be a photo solve. Practice Mode does not use that daily solver limit. EasyMath
-        may show a future Pro option in the app; paid-plan terms are not part of
-        this V1 page because a paid checkout is not offered yet.
+        Guests and free accounts get 5 solver questions per day, of which at
+        most 1 may be a photo solve. Practice Mode does not use that daily solver
+        limit. In Syllabus, the first chapter of each grade (CBSE and Kerala
+        State, grades 6 to 12) is free to try. Later chapters in that grade are
+        part of Pro. Pro accounts can open every chapter. Paid checkout is not
+        offered yet, so Pro cannot be bought in the app right now.
       </p>
 
       <h2>Your content</h2>

@@ -87,6 +87,14 @@ a.lr-chapter:hover { border-color: var(--lr-chip-border); }
 .lr-pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; border: 1px solid var(--lr-border); color: var(--lr-muted); }
 .lr-pill.is-completed { color: var(--lr-green); background: var(--lr-green-soft); border-color: transparent; }
 .lr-pill.is-in_progress { color: var(--lr-amber); background: var(--lr-amber-soft); border-color: transparent; }
+.lr-pill.is-pro { color: var(--lr-accent); background: var(--lr-chip); border-color: var(--lr-chip-border); }
+.lr-chapter.is-pro { border-color: var(--lr-chip-border); }
+.lr-lock { margin-top: 8px; max-width: 640px; border-radius: 20px; padding: 22px; background: var(--lr-panel); border: 1px solid var(--lr-chip-border); box-shadow: var(--lr-shadow); }
+.lr-lock-title { font-size: 22px; font-weight: 900; margin: 12px 0 0; line-height: 1.3; }
+.lr-lock p { font-size: 16.5px; line-height: 1.65; margin: 12px 0 0; }
+.lr-lock .lr-actions { margin-top: 18px; }
+.lr-lock .lr-note { margin-top: 14px; }
+.lr-lock p.lr-ml { line-height: 1.85; }
 .lr-note { font-size: 14px; color: var(--lr-muted); font-weight: 600; line-height: 1.5; }
 .lr-note a { color: var(--lr-accent); font-weight: 800; }
 .lr-section { margin-top: 26px; }

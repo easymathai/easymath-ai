@@ -7,7 +7,7 @@ import "./learn.css";
 export const metadata: Metadata = {
   title: "Syllabus Tuition | EasyMath Ai",
   description:
-    "Syllabus tuition: chapter-by-chapter maths lessons, worked examples, practice and chapter tests for CBSE (NCERT) and Kerala State (SCERT), Grades 6 to 12.",
+    "Syllabus tuition for CBSE and Kerala State, grades 6 to 12. The first chapter of each grade is free to try. Later chapters are part of Pro.",
 };
 
 // Malayalam text uses Noto Sans Malayalam; the font file is only fetched when Malayalam glyphs are shown.
