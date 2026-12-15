@@ -366,6 +366,56 @@ export function chapterKey(curriculum: string, grade: number, slug: string): str
   return curriculum + ":" + grade + ":" + slug;
 }
 
+/** Who is looking at the syllabus. Guest and free open the same chapters. */
+export type SyllabusTier = "guest" | "free" | "pro";
+
+/**
+ * First chapter in textbook order for this grade.
+ * Guests and free accounts can open it. Later chapters are Pro.
+ * Each board and grade has its own first chapter.
+ */
+export function isFreePreviewChapter(
+  chapters: SyllabusChapter[],
+  chapter: { slug: string }
+): boolean {
+  const first = chapters[0];
+  return Boolean(first && first.slug === chapter.slug);
+}
+
+/**
+ * Map a signed-in plan to a syllabus tier.
+ * Owner and developer accounts are passed as `owner` and can open every chapter.
+ * Expired Pro must already be resolved to "free" before this is called.
+ */
+export function syllabusTier(input: {
+  signedIn: boolean;
+  owner: boolean;
+  plan: "free" | "pro";
+}): SyllabusTier {
+  if (input.owner || (input.signedIn && input.plan === "pro")) {
+    return "pro";
+  }
+
+  if (!input.signedIn) {
+    return "guest";
+  }
+
+  return "free";
+}
+
+/** True when this viewer may read the chapter lesson, practice and test. */
+export function canOpenChapter(
+  chapters: SyllabusChapter[],
+  chapter: { slug: string },
+  tier: SyllabusTier
+): boolean {
+  if (isFreePreviewChapter(chapters, chapter)) {
+    return true;
+  }
+
+  return tier === "pro";
+}
+
 export type ChapterStatus = "not_started" | "in_progress" | "completed";
 
 export const CHAPTER_STATUS_LABELS: Record<ChapterStatus, string> = {

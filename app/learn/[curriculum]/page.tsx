@@ -18,7 +18,9 @@ export default async function CurriculumPage({ params }: { params: Promise<{ cur
       </div>
       <span className="lr-eyebrow">{curriculum.name}</span>
       <h1 className="lr-title">Choose your grade</h1>
-      <p className="lr-lead">{curriculum.description}</p>
+      <p className="lr-lead">
+        {curriculum.description} The first chapter of each grade is free to try. Later chapters are part of Pro.
+      </p>
       <div className="lr-grid is-grades">
         {curriculum.grades.map((grade) =>
           grade.pending ? (

@@ -6499,8 +6499,8 @@ export default function Home() {
                     maxWidth: "520px",
                   }}
                 >
-                  Keep practising on Free, or get ready for Pro unlimited solving
-                  when it launches.
+                  Keep practising on Free. Pro, for unlimited solving and every
+                  syllabus chapter, is not available to buy yet.
                 </div>
               </div>
 
@@ -6577,6 +6577,7 @@ export default function Home() {
                 >
                   <li>5 AI solver questions per day, including 1 photo</li>
                   <li>Free photo read check before you solve</li>
+                  <li>First chapter of each grade, free to try</li>
                   <li>Practice Mode</li>
                   <li>Step-by-step explanations</li>
                   <li>Student level selection</li>
@@ -6675,6 +6676,7 @@ export default function Home() {
                 >
                   <li>Unlimited AI solver questions</li>
                   <li>Unlimited Photo Solver</li>
+                  <li>Every syllabus chapter</li>
                   <li>Practice Mode</li>
                   <li>Step-by-step explanations</li>
                   <li>Student level selection</li>

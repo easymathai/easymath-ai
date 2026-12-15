@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         EasyMath is an educational math tool. You can type a question, upload a
         photo of a math problem, get a step-by-step solution, and use Practice
         Mode. A Free plan currently allows 5 solver questions per day, including 1 photo solve. Practice
-        does not use that solver limit.
+        does not use that solver limit. In Syllabus, the first chapter of each grade is free to try. Later chapters are part of Pro.
       </p>
 
       <h2>Accounts</h2>

@@ -10,8 +10,10 @@ export default function LearnHome() {
         Syllabus Tuition – CBSE &amp; Kerala, Grades 6–12
       </h1>
       <p className="lr-lead">
-        Pick your board and grade. Every chapter has a short lesson, key formulas, worked examples,
-        practice questions and a chapter test. Stuck? Ask the tutor a doubt anytime.
+        Pick your board and grade. The first chapter of each grade is free to try.
+        Later chapters are part of Pro. A chapter has a short lesson, key formulas,
+        worked examples, practice and a chapter test. Stuck on a chapter you can open?
+        Ask the tutor a doubt anytime.
       </p>
       <ContinueCard />
       <div className="lr-grid">

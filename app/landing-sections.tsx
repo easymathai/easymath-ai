@@ -408,6 +408,7 @@ export function Plans({
   const free = [
     "5 Ai solver questions a day, including 1 photo",
     "Photo solver with free read check",
+    "First chapter of each grade, free to try",
     "Full step-by-step explanations",
     "Practice mode & mistake review",
     "Student level selection",
@@ -416,6 +417,7 @@ export function Plans({
   const pro = [
     "Unlimited Ai solver questions",
     "Unlimited photo solver",
+    "Every syllabus chapter",
     "Everything in Free",
     "Priority access to new features",
   ];
@@ -432,7 +434,7 @@ export function Plans({
           theme={theme}
           eyebrow="PLANS"
           title="Start free. Stay free if you like."
-          subtitle="Free covers most homework nights. Pro, for unlimited solving, is coming soon."
+          subtitle="Free covers most homework nights. Pro, for unlimited solving and the full syllabus, is coming soon."
         />
         <div className="em-plans">
           <div style={card(theme, { padding: 30 })}>
@@ -486,7 +488,7 @@ export function Plans({
 const FAQS: { q: string; a: ReactNode }[] = [
   {
     q: "Is EasyMath Ai really free?",
-    a: "Yes. You get 5 solver questions every day, including 1 photo solve, with full step-by-step explanations, no ads and no card. Practice questions don't use your daily solves.",
+    a: "The solver is free for 5 questions a day, including 1 photo solve, with full step-by-step explanations, no ads and no card. Practice questions don't use your daily solves. In Syllabus, the first chapter of each grade is free to try. Later chapters are part of Pro, which is not available to buy yet.",
   },
   {
     q: "Do I need an account?",

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   CHAPTER_PASS_PERCENT,
   CHAPTER_STATUS_LABELS,
+  isFreePreviewChapter,
   type CurriculumId,
   type SyllabusChapter,
 } from "@/lib/syllabus";
@@ -67,10 +68,12 @@ export default function ChapterList({
   curriculum,
   grade,
   chapters,
+  opensAll,
 }: {
   curriculum: CurriculumId;
   grade: number;
   chapters: SyllabusChapter[];
+  opensAll: boolean;
 }) {
   const [rows, setRows] = useState<LearnProgressRow[]>([]);
   const [signedIn, setSignedIn] = useState(false);
@@ -100,7 +103,9 @@ export default function ChapterList({
       <div className="lr-chapters">
         {chapters.map((chapter) => {
           const row = byslug.get(chapter.slug);
+          const locked = !opensAll && !isFreePreviewChapter(chapters, chapter);
           const sub = [
+            !opensAll && !locked ? "Free to try" : null,
             chapter.part,
             row?.best_test_percent != null ? "Best test " + row.best_test_percent + "%" : null,
             row && row.practice_attempted ? "Practice " + row.practice_correct + "/" + row.practice_attempted : null,
@@ -111,14 +116,15 @@ export default function ChapterList({
             <Link
               key={chapter.slug}
               href={"/learn/" + curriculum + "/" + grade + "/" + chapter.slug}
-              className="lr-chapter"
+              className={"lr-chapter" + (locked ? " is-pro" : "")}
+              aria-label={locked ? chapter.title + ", part of Pro" : undefined}
             >
               <span className="lr-chapter-num">{chapter.number}</span>
               <span>
                 <span className="lr-chapter-title">{chapter.title}</span>
                 {sub && <span className="lr-chapter-sub" style={{ display: "block" }}>{sub}</span>}
               </span>
-              <StatusPill status={coverage.statuses[chapter.slug]} />
+              {locked ? <span className="lr-pill is-pro">Pro</span> : <StatusPill status={coverage.statuses[chapter.slug]} />}
             </Link>
           );
         })}

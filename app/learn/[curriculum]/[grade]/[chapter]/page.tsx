@@ -2,11 +2,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createSupabaseAnonClient } from "@/lib/supabase/server";
-import { contentCurriculum, getChapter, type LessonContent, type MalayalamLesson } from "@/lib/syllabus";
+import { readSyllabusTier } from "@/lib/syllabus-access";
+import {
+  contentCurriculum,
+  getChapter,
+  isFreePreviewChapter,
+  type LessonContent,
+  type MalayalamLesson,
+} from "@/lib/syllabus";
 import bundledLessons from "@/lib/learn-lessons.json";
 import ChapterView from "../../../chapter-view";
+import LockedChapter from "../../../locked-chapter";
 
-export const revalidate = 300;
+// The lesson depends on who is signed in. A shared cache would show a Pro
+// student's chapter to a guest, or a lock to a Pro student.
+export const dynamic = "force-dynamic";
 
 type Params = Promise<{ curriculum: string; grade: string; chapter: string }>;
 
@@ -55,9 +65,18 @@ export default async function ChapterPage({ params }: { params: Params }) {
   const found = getChapter(id, gradeParam, slug);
   if (!found) notFound();
   const { curriculum, grade, chapter } = found;
-  const { lesson, lessonMl } = await loadLesson(contentCurriculum(curriculum.id, grade), grade.grade, chapter.slug);
   const index = grade.chapters.findIndex((item) => item.slug === chapter.slug);
   const next = grade.chapters[index + 1] ?? null;
+  // The free chapter does not wait on an account lookup. Later chapters do,
+  // and the lesson is loaded only after that check passes.
+  const open =
+    isFreePreviewChapter(grade.chapters, chapter) ||
+    (await readSyllabusTier()) === "pro";
+  const loaded = open
+    ? await loadLesson(contentCurriculum(curriculum.id, grade), grade.grade, chapter.slug)
+    : null;
+  const malayalam = curriculum.id === "kerala" && grade.grade >= 6 && grade.grade <= 10;
+  const first = grade.chapters[0];
 
   return (
     <div className="lr-container">
@@ -71,15 +90,25 @@ export default async function ChapterPage({ params }: { params: Params }) {
         {curriculum.shortName} · GRADE {grade.grade} · CHAPTER {chapter.number}
         {chapter.part ? " · " + chapter.part.toUpperCase() : ""}
       </span>
-      <ChapterView
-        curriculum={curriculum.id}
-        curriculumName={curriculum.shortName}
-        grade={grade.grade}
-        chapter={chapter}
-        lesson={lesson}
-        lessonMl={curriculum.id === "kerala" && (grade.grade >= 6 && grade.grade <= 10) ? lessonMl : null}
-        next={next}
-      />
+      {open && loaded ? (
+        <ChapterView
+          curriculum={curriculum.id}
+          curriculumName={curriculum.shortName}
+          grade={grade.grade}
+          chapter={chapter}
+          lesson={loaded.lesson}
+          lessonMl={malayalam ? loaded.lessonMl : null}
+          next={next}
+        />
+      ) : (
+        <LockedChapter
+          curriculum={curriculum.id}
+          grade={grade.grade}
+          chapter={chapter}
+          first={first ?? chapter}
+          malayalam={malayalam}
+        />
+      )}
     </div>
   );
 }
