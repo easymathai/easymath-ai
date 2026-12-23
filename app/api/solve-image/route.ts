@@ -1,5 +1,11 @@
 import OpenAI from "openai";
-import { SOLVER_MODEL } from "@/lib/ai-models";
+import {
+  getVisionDetail,
+  OPENAI_REASONING_NONE,
+  SOLVER_MAX_OUTPUT_TOKENS,
+  SOLVER_MODEL,
+  TRANSCRIBE_MAX_OUTPUT_TOKENS,
+} from "@/lib/ai-models";
 import { NextResponse } from "next/server";
 import {
   commitSolverReservation,
@@ -294,7 +300,7 @@ async function heicToJpeg(buffer: Buffer): Promise<Buffer> {
   const jpeg = await convert({
     buffer,
     format: "JPEG",
-    quality: 0.92,
+    quality: 0.8,
   });
 
   return Buffer.from(jpeg);
@@ -381,11 +387,13 @@ async function transcribeImage(imageDataUrl: string): Promise<string> {
           {
             type: "input_image",
             image_url: imageDataUrl,
-            detail: "high",
+            detail: getVisionDetail(),
           },
         ],
       },
     ],
+    reasoning: OPENAI_REASONING_NONE,
+    max_output_tokens: TRANSCRIBE_MAX_OUTPUT_TOKENS,
   });
 
   return extractTranscription(getOutputText(transcriptionResponse));
@@ -572,6 +580,8 @@ ${getLevelStyleInstructions(level)}
 ${getMathFormatInstructions(mathFormat)}
 `,
         input: `Solve this exact transcription from the photo. Do not change it.\n\n${transcription}\n\nPut the transcription only as the first step-by-step line, in the form: 1. Read from photo: ${transcription}`,
+        reasoning: OPENAI_REASONING_NONE,
+        max_output_tokens: SOLVER_MAX_OUTPUT_TOKENS,
       });
 
       solution = getOutputText(response);

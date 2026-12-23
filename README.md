@@ -37,6 +37,10 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Version 2 setup notes
 
+- **Solution cache**: run `supabase/add_solution_cache.sql` once in the Supabase SQL Editor
+  after deploying the cost-reduction changes. Until it is applied, `/api/solve` and
+  `/api/practice-solution` fail open and call OpenAI as before. Cache reads/writes use
+  the server-only `SUPABASE_SECRET_KEY`.
 - **Practice abuse limits**: run `supabase/add_practice_rate_limits.sql` once in the Supabase SQL Editor.
   Until it is applied, `/api/generate-practice` and `/api/check-practice` fall back to a
   best-effort in-memory limiter per server instance. The RPC is called with the server-only

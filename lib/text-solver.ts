@@ -1,20 +1,18 @@
 import OpenAI from "openai";
-import { SOLVER_MODEL } from "./ai-models";
+import {
+  CHECKER_MAX_OUTPUT_TOKENS,
+  OPENAI_REASONING_NONE,
+  SOLVER_MAX_OUTPUT_TOKENS,
+  SOLVER_MODEL,
+} from "./ai-models";
+import {
+  passesDeterministicSolutionChecks,
+  shouldRunOpenAIChecker,
+} from "./solution-structure";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
-
-const REQUIRED_HEADINGS = [
-  "FINAL ANSWER",
-  "STEP-BY-STEP EXPLANATION",
-  "WHY IT WORKS",
-  "COMMON MISTAKE",
-  "PRACTICE QUESTION",
-] as const;
-
-const CLOSING_LINE =
-  "Great job! 🌟 Keep practising and you'll become stronger at maths.";
 
 const STUDENT_LEVELS = ["primary", "middle", "high", "advanced"] as const;
 
@@ -227,22 +225,11 @@ function getOutputText(response: {
   return parts.join("\n").trim();
 }
 
-function isValidEasyMathSolution(text: string): boolean {
-  if (!text.trim()) return false;
-
-  let lastIndex = -1;
-
-  for (const heading of REQUIRED_HEADINGS) {
-    const index = text.indexOf(heading);
-
-    if (index === -1 || index < lastIndex) {
-      return false;
-    }
-
-    lastIndex = index;
-  }
-
-  return text.includes(CLOSING_LINE);
+function isValidEasyMathSolution(
+  text: string,
+  mathFormat: MathFormat = "plain"
+): boolean {
+  return passesDeterministicSolutionChecks(text, mathFormat);
 }
 
 function parseCheckerOutput(
@@ -284,6 +271,8 @@ The PRACTICE QUESTION in a correction must test the same concept with different 
 ${mathFormat === "latex" ? `The draft uses LaTeX math in $...$ and $$...$$. LaTeX formatting is not a math error. Any correction must use the same LaTeX style.\n${LATEX_FORMAT_INSTRUCTIONS}` : ""}
 `,
         input: `Student question:\n${question}\n\nDraft EasyMath solution to check:\n${originalSolution}`,
+        reasoning: OPENAI_REASONING_NONE,
+        max_output_tokens: CHECKER_MAX_OUTPUT_TOKENS,
       },
       {
         timeout: 25_000,
@@ -297,7 +286,7 @@ ${mathFormat === "latex" ? `The draft uses LaTeX math in $...$ and $$...$$. LaTe
       return originalSolution;
     }
 
-    if (isValidEasyMathSolution(parsed.correction)) {
+    if (isValidEasyMathSolution(parsed.correction, mathFormat)) {
       return parsed.correction;
     }
 
@@ -328,6 +317,8 @@ ${options.source === "photo" ? photoSourceInstructions : ""}
 ${getMathFormatInstructions(mathFormat)}
 `,
     input: question,
+    reasoning: OPENAI_REASONING_NONE,
+    max_output_tokens: SOLVER_MAX_OUTPUT_TOKENS,
   });
 
   const originalSolution =
@@ -335,6 +326,10 @@ ${getMathFormatInstructions(mathFormat)}
 
   if (!originalSolution) {
     return "";
+  }
+
+  if (!shouldRunOpenAIChecker(originalSolution, mathFormat)) {
+    return originalSolution;
   }
 
   return checkSolution(question, originalSolution, level, mathFormat);

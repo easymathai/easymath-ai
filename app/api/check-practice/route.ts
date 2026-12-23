@@ -1,5 +1,9 @@
 import OpenAI from "openai";
-import { SOLVER_MODEL } from "@/lib/ai-models";
+import {
+  OPENAI_REASONING_NONE,
+  PRACTICE_CHECK_MAX_OUTPUT_TOKENS,
+  PRACTICE_MODEL,
+} from "@/lib/ai-models";
 import { NextResponse } from "next/server";
 import { verifyPracticeToken } from "@/lib/practice-token";
 import {
@@ -222,7 +226,7 @@ export async function POST(request: Request) {
 
     const response = await openai.responses.create(
       {
-        model: SOLVER_MODEL,
+        model: PRACTICE_MODEL,
         instructions: `
 You check a student's short answer to one EasyMath practice question.
 
@@ -258,6 +262,8 @@ If the student is incorrect:
 ${language === "ml" ? MALAYALAM_INSTRUCTIONS : ""}- do NOT give a full solution
 `,
         input: `Practice question:\n${practiceQuestion.trim()}\n\nStudent answer:\n${studentAnswer.trim()}`,
+        reasoning: OPENAI_REASONING_NONE,
+        max_output_tokens: PRACTICE_CHECK_MAX_OUTPUT_TOKENS,
       },
       {
         timeout: 25_000,

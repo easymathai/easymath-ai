@@ -23,3 +23,9 @@ export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 export const IMAGE_TOO_LARGE_MESSAGE =
   "That photo is too large (max 10 MB). Please take a closer photo of just the question, or choose a smaller image.";
+
+/** Daily free photo-read caps (scan-read). */
+export const SCAN_READ_DAILY_LIMITS = {
+  signedIn: 20,
+  guest: 10,
+} as const;
