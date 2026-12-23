@@ -1,8 +1,11 @@
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { attachGuestCookie, resolveGuestIdentity } from "./guest-identity";
+import { SCAN_READ_DAILY_LIMITS } from "./constants";
 import { createSupabaseAdminClient } from "./supabase/admin";
 import { getRequestUser } from "./supabase/server";
+
+export { SCAN_READ_DAILY_LIMITS };
 
 /**
  * Abuse limits for Practice Mode (generate / check answers).
@@ -27,7 +30,9 @@ export type PracticeRateAction =
   // "Report wrong answer" submissions.
   | "feedback"
   // AI support chat on /support.
-  | "support-chat";
+  | "support-chat"
+  // Practice Mode "Show Solution" — full solver call, never a daily solve.
+  | "practice-solution";
 
 type Window = { bucket: string; seconds: number; limit: number };
 
@@ -52,9 +57,9 @@ const USER_LIMITS: Record<PracticeRateAction, Window[]> = {
     { bucket: "checku:day", seconds: DAY, limit: 200 },
   ],
   "scan-read": [
-    { bucket: "scan:burst", seconds: MINUTE, limit: 10 },
-    { bucket: "scan:hour", seconds: HOUR, limit: 60 },
-    { bucket: "scan:day", seconds: DAY, limit: 150 },
+    { bucket: "scan:burst", seconds: MINUTE, limit: 6 },
+    { bucket: "scan:hour", seconds: HOUR, limit: 12 },
+    { bucket: "scan:day", seconds: DAY, limit: SCAN_READ_DAILY_LIMITS.signedIn },
   ],
   feedback: [
     { bucket: "feedback:burst", seconds: MINUTE, limit: 6 },
@@ -63,6 +68,11 @@ const USER_LIMITS: Record<PracticeRateAction, Window[]> = {
   "support-chat": [
     { bucket: "support:burst", seconds: MINUTE, limit: 6 },
     { bucket: "support:day", seconds: DAY, limit: 60 },
+  ],
+  "practice-solution": [
+    { bucket: "psol:burst", seconds: MINUTE, limit: 8 },
+    { bucket: "psol:hour", seconds: HOUR, limit: 40 },
+    { bucket: "psol:day", seconds: DAY, limit: 80 },
   ],
 };
 
@@ -83,9 +93,9 @@ const GUEST_LIMITS: Record<PracticeRateAction, Window[]> = {
     { bucket: "checku:day", seconds: DAY, limit: 100 },
   ],
   "scan-read": [
-    { bucket: "scan:burst", seconds: MINUTE, limit: 6 },
-    { bucket: "scan:hour", seconds: HOUR, limit: 30 },
-    { bucket: "scan:day", seconds: DAY, limit: 60 },
+    { bucket: "scan:burst", seconds: MINUTE, limit: 4 },
+    { bucket: "scan:hour", seconds: HOUR, limit: 6 },
+    { bucket: "scan:day", seconds: DAY, limit: SCAN_READ_DAILY_LIMITS.guest },
   ],
   feedback: [
     { bucket: "feedback:burst", seconds: MINUTE, limit: 4 },
@@ -94,6 +104,11 @@ const GUEST_LIMITS: Record<PracticeRateAction, Window[]> = {
   "support-chat": [
     { bucket: "support:burst", seconds: MINUTE, limit: 5 },
     { bucket: "support:day", seconds: DAY, limit: 30 },
+  ],
+  "practice-solution": [
+    { bucket: "psol:burst", seconds: MINUTE, limit: 5 },
+    { bucket: "psol:hour", seconds: HOUR, limit: 20 },
+    { bucket: "psol:day", seconds: DAY, limit: 40 },
   ],
 };
 
@@ -113,8 +128,8 @@ const GUEST_IP_LIMITS: Record<PracticeRateAction, Window[]> = {
     { bucket: "ip:checku:day", seconds: DAY, limit: 400 },
   ],
   "scan-read": [
-    { bucket: "ip:scan:burst", seconds: MINUTE, limit: 20 },
-    { bucket: "ip:scan:day", seconds: DAY, limit: 300 },
+    { bucket: "ip:scan:burst", seconds: MINUTE, limit: 12 },
+    { bucket: "ip:scan:day", seconds: DAY, limit: 80 },
   ],
   feedback: [
     { bucket: "ip:feedback:burst", seconds: MINUTE, limit: 15 },
@@ -123,6 +138,10 @@ const GUEST_IP_LIMITS: Record<PracticeRateAction, Window[]> = {
   "support-chat": [
     { bucket: "ip:support:burst", seconds: MINUTE, limit: 15 },
     { bucket: "ip:support:day", seconds: DAY, limit: 150 },
+  ],
+  "practice-solution": [
+    { bucket: "ip:psol:burst", seconds: MINUTE, limit: 20 },
+    { bucket: "ip:psol:day", seconds: DAY, limit: 200 },
   ],
 };
 
@@ -136,11 +155,28 @@ export const SUPPORT_RATE_LIMIT_MESSAGE =
   "You've sent a lot of messages. Please wait a little while, or tap “Email support” and we'll help.";
 export const PRACTICE_DAILY_CAP_MESSAGE =
   "You've done a huge amount of practice today. Great work! Practice will be available again tomorrow.";
+export const PRACTICE_SOLUTION_RATE_LIMIT_MESSAGE =
+  "You're opening practice solutions really fast! Take a short break and try again in a little while.";
 
 type ConsumeResult = { allowed: boolean; retryAfterSeconds: number };
 
 const memoryBuckets = new Map<string, { count: number; resetAt: number }>();
 let rpcUnavailableUntil = 0;
+let lastMemoryFallbackWarnAt = 0;
+
+function warnMemoryFallback(reason: string): void {
+  const now = Date.now();
+
+  if (now - lastMemoryFallbackWarnAt < 60_000) {
+    return;
+  }
+
+  lastMemoryFallbackWarnAt = now;
+  console.warn(
+    "practice-rate-limit falling back to in-memory counting:",
+    reason
+  );
+}
 
 function hashKey(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex").slice(0, 40);
@@ -200,17 +236,22 @@ async function consumeWindow(key: string, window: Window): Promise<ConsumeResult
         } else {
           // Most likely the migration has not been applied yet. Avoid
           // hammering Supabase; retry the RPC path in 5 minutes.
-          console.warn(
-            "consume_practice_rate_limit unavailable, using in-memory limiter:",
-            error.message
+          warnMemoryFallback(
+            `consume_practice_rate_limit unavailable (${error.message})`
           );
           rpcUnavailableUntil = Date.now() + 5 * 60 * 1000;
         }
       } catch (error) {
-        console.warn("consume_practice_rate_limit failed:", error);
+        warnMemoryFallback(
+          error instanceof Error ? error.message : "consume_practice_rate_limit failed"
+        );
         rpcUnavailableUntil = Date.now() + 60 * 1000;
       }
+    } else {
+      warnMemoryFallback("SUPABASE_SECRET_KEY is unavailable");
     }
+  } else {
+    warnMemoryFallback("shared RPC limiter is temporarily unavailable");
   }
 
   return consumeMemory(key, window);
@@ -273,6 +314,8 @@ export async function enforcePracticeRateLimit(
               ? FEEDBACK_RATE_LIMIT_MESSAGE
               : action === "support-chat"
               ? SUPPORT_RATE_LIMIT_MESSAGE
+              : action === "practice-solution"
+                ? PRACTICE_SOLUTION_RATE_LIMIT_MESSAGE
               : isDaily
                 ? PRACTICE_DAILY_CAP_MESSAGE
                 : PRACTICE_RATE_LIMIT_MESSAGE;
@@ -286,6 +329,8 @@ export async function enforcePracticeRateLimit(
                   ? "FEEDBACK_RATE_LIMITED"
                   : action === "support-chat"
                     ? "SUPPORT_RATE_LIMITED"
+                    : action === "practice-solution"
+                      ? "PRACTICE_SOLUTION_RATE_LIMITED"
                     : "PRACTICE_RATE_LIMITED",
             retryAfterSeconds: result.retryAfterSeconds,
           },

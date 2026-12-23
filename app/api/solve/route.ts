@@ -16,6 +16,11 @@ import {
   signPracticeQuestions,
 } from "@/lib/practice-token";
 import { attachGuestCookie } from "@/lib/guest-identity";
+import {
+  readSolutionCache,
+  solutionCacheInputFromRequest,
+  writeSolutionCache,
+} from "@/lib/solution-cache";
 
 export async function POST(request: Request) {
   try {
@@ -53,9 +58,27 @@ export async function POST(request: Request) {
 
     const gate: SolverGateSuccess = enforced;
     let solution = "";
+    const cacheInput = solutionCacheInputFromRequest({
+      question,
+      level,
+      mathFormat,
+      source,
+      language: body.lang,
+      grade: body.grade,
+    });
 
     try {
-      solution = await solveTextQuestion(question, level, { mathFormat, source });
+      const cached = await readSolutionCache(cacheInput);
+
+      if (cached) {
+        solution = cached;
+      } else {
+        solution = await solveTextQuestion(question, level, { mathFormat, source });
+
+        if (solution.trim()) {
+          await writeSolutionCache(cacheInput, solution);
+        }
+      }
 
       if (!solution.trim()) {
         await releaseSolverReservation(gate);

@@ -72,6 +72,7 @@ import {
 } from "./landing-sections";
 import MathText from "./math-text";
 import { mathToPlainText } from "@/lib/math-format";
+import { compressImageForUpload } from "@/lib/compress-image";
 import BrandLogo from "./brand-logo";
 import LearnCoverageCard from "./learn/coverage-card";
 import {
@@ -1497,7 +1498,8 @@ export default function Home() {
 
     try {
       const formData = new FormData();
-      formData.append("image", imageFile);
+      const uploadFile = await compressImageForUpload(imageFile);
+      formData.append("image", uploadFile);
       formData.append("level", studentLevel);
       formData.append("mode", "read");
 

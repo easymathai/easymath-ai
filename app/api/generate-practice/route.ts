@@ -1,5 +1,9 @@
 import OpenAI from "openai";
-import { SOLVER_MODEL } from "@/lib/ai-models";
+import {
+  OPENAI_REASONING_NONE,
+  PRACTICE_GENERATE_MAX_OUTPUT_TOKENS,
+  PRACTICE_MODEL,
+} from "@/lib/ai-models";
 import { NextResponse } from "next/server";
 import {
   jsonWithPracticeCookie,
@@ -222,7 +226,7 @@ export async function POST(request: Request) {
 
     const response = await openai.responses.create(
       {
-        model: SOLVER_MODEL,
+        model: PRACTICE_MODEL,
         instructions: `
 You create EasyMath practice question${count > 1 ? "s" : ""}.
 
@@ -247,6 +251,8 @@ ${
 ${count > 1 ? `Return exactly ${count} questions.` : ""}
 `,
         input: `Original question:\n${originalQuestion || "(none — create from the topic)"}\n\nAvoid repeating:\n${avoid.join("\n") || "(none)"}\n\nHow many questions:\n${count}`,
+        reasoning: OPENAI_REASONING_NONE,
+        max_output_tokens: PRACTICE_GENERATE_MAX_OUTPUT_TOKENS,
       },
       {
         timeout: 25_000,
